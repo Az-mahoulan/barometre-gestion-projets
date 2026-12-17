@@ -1,6 +1,9 @@
 """Saisie des jalons et des livrables d'un projet (responsable du projet ou administrateur)."""
 
+from datetime import datetime, time
+
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
@@ -12,6 +15,7 @@ from apps.accounts.models import User
 from .access import can_manage_project, visible_projects
 from .models import (
     ActivityLog,
+    CalendarEvent,
     Deliverable,
     Milestone,
     Project,
@@ -347,4 +351,90 @@ class KeyDateEditView(APIView):
         k = self._get(request, pk)
         _log(k.project, request.user, f"a supprimé la date clé « {k.label} »")
         k.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ------------------------------------------------------------------------------------------------------------- Réunions
+
+
+class EventWriteSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=160)
+    kind = serializers.ChoiceField(choices=CalendarEvent.Kind.choices, required=False)
+    date = serializers.DateField()
+    time = serializers.TimeField(required=False, default=time(9, 0))
+    project = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    participants = serializers.ListField(child=serializers.IntegerField(min_value=1), required=False, max_length=100)
+
+
+def _can_edit_event(user, project) -> bool:
+    """Réunion d'un projet : son responsable ou un administrateur ; réunion générale : responsables et administrateurs."""
+    if user.role == User.Role.MEMBRE:
+        return False
+    return project is None or can_manage_project(user, project)
+
+
+def _apply_event(user, event: CalendarEvent, d: dict):
+    if "project" in d:
+        project = None
+        if d["project"] is not None:
+            project = visible_projects(user).filter(pk=d["project"]).first()
+            if project is None:
+                raise serializers.ValidationError({"project": "Projet introuvable ou hors de votre périmètre."})
+        if not _can_edit_event(user, project):
+            raise PermissionDenied("Vous ne pouvez pas planifier de réunion pour ce projet.")
+        event.project = project
+    for k in ("title", "kind"):
+        if k in d:
+            setattr(event, k, d[k])
+    if "date" in d or "time" in d:
+        current = timezone.localtime(event.starts_at) if event.starts_at else None
+        day = d.get("date", current.date() if current else None)
+        hour = d.get("time", current.time() if current else time(9, 0))
+        event.starts_at = timezone.make_aware(datetime.combine(day, hour), timezone.get_current_timezone())
+    event.save()
+    if "participants" in d:
+        people = list(User.objects.filter(id__in=set(d["participants"]), is_active=True))
+        if len(people) != len(set(d["participants"])):
+            raise serializers.ValidationError({"participants": "Participant inconnu ou compte suspendu."})
+        event.participants.set(people)
+
+
+class EventCreateView(APIView):
+    @extend_schema(request=EventWriteSerializer, responses={201: serializers.DictField()})
+    def post(self, request):
+        data = EventWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        d = {"project": None, **data.validated_data}
+        if not _can_edit_event(request.user, None) and d["project"] is None:
+            raise PermissionDenied("Seuls les responsables et les administrateurs planifient des réunions.")
+        event = CalendarEvent(title=d["title"])
+        _apply_event(request.user, event, d)
+        if event.project:
+            _log(event.project, request.user, f"a planifié « {event.title} »")
+        return Response({"id": event.id}, status=status.HTTP_201_CREATED)
+
+
+class EventEditView(APIView):
+    def _get(self, request, pk) -> CalendarEvent:
+        e = get_object_or_404(CalendarEvent.objects.select_related("project"), pk=pk)
+        if e.project_id and not visible_projects(request.user).filter(pk=e.project_id).exists():
+            raise PermissionDenied("Réunion hors de votre périmètre.")
+        if not _can_edit_event(request.user, e.project):
+            raise PermissionDenied("Vous ne pouvez pas modifier cette réunion.")
+        return e
+
+    @extend_schema(request=EventWriteSerializer, responses={200: serializers.DictField()})
+    def patch(self, request, pk):
+        e = self._get(request, pk)
+        data = EventWriteSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        _apply_event(request.user, e, data.validated_data)
+        return Response({"id": e.id})
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        e = self._get(request, pk)
+        if e.project:
+            _log(e.project, request.user, f"a annulé « {e.title} »")
+        e.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

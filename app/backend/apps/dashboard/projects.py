@@ -179,6 +179,12 @@ def build_calendar(user, year: int, month: int, project: int | None = None) -> d
         "projects": choices,
         "days": [{"date": d, "in_month": d.month == month, "is_today": d == today, "items": items} for d, items in days.items()],
         "avatars": _avatars(people),
+        # Saisie des réunions : responsables et administrateurs ; personnes que l'on peut inviter.
+        "can_create_events": user.role != User.Role.MEMBRE,
+        "people": [
+            {"id": u.id, "name": u.display_name, "initials": u.initials}
+            for u in User.objects.filter(is_active=True, is_superuser=False).order_by("first_name", "last_name")
+        ] if user.role != User.Role.MEMBRE else [],
     }
 
 

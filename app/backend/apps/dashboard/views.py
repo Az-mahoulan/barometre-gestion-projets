@@ -7,7 +7,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import Country
-
 from apps.projects.models import Project
 
 from .projects import (

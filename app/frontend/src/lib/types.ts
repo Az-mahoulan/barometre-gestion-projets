@@ -94,6 +94,10 @@ export interface WeekItem {
   late?: boolean;
   task_id?: number;
   project_id?: number | null;
+  /** Réunion : identifiant, jour et participants (pour la modifier). */
+  event_id?: number;
+  date?: string;
+  participant_ids?: number[];
   /** Participants d'une réunion ou personnes chargées de l'échéance (peut être vide). */
   people?: { initials: string; name: string }[];
 }
@@ -282,6 +286,8 @@ export interface CalendarMonth {
   projects: { id: number; name: string }[];
   days: { date: string; in_month: boolean; is_today: boolean; items: WeekItem[] }[];
   avatars: Record<string, string | null>;
+  can_create_events: boolean;
+  people: { id: number; name: string; initials: string }[];
 }
 
 /** Écran « Équipes ». */

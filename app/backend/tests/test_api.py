@@ -388,3 +388,17 @@ def test_task_activity_and_key_date_entry(boss, worker, stranger, project, clien
     assert c.delete(f"/api/v1/tasks/{tid}/").status_code == 204
     assert c.delete(f"/api/v1/activities/{aid}/").status_code == 204
     assert c.delete(f"/api/v1/key-dates/{k}/").status_code == 204
+
+
+def test_meetings_entry(boss, worker, project, client_for):
+    c = client_for(boss)
+    e = c.post("/api/v1/events/", {"title": "Point d'étape", "date": "2026-10-16", "time": "10:30", "project": project.id, "participants": [worker.id]}, format="json")
+    assert e.status_code == 201
+    eid = e.json()["id"]
+    assert client_for(worker).post("/api/v1/events/", {"title": "x", "date": "2026-10-16"}, format="json").status_code == 403
+    assert client_for(worker).delete(f"/api/v1/events/{eid}/").status_code == 403
+    cal = client_for(worker).get("/api/v1/calendar/?year=2026&month=10").json()
+    ev = next(i for d in cal["days"] for i in d["items"] if i.get("event_id") == eid)
+    assert ev["time"] == "10:30" and ev["participant_ids"] == [worker.id]
+    assert c.patch(f"/api/v1/events/{eid}/", {"time": "14:00"}, format="json").status_code == 200
+    assert c.delete(f"/api/v1/events/{eid}/").status_code == 204

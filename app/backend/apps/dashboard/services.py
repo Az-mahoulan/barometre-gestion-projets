@@ -221,7 +221,8 @@ def build_agenda(user, projects, today: date, start: date, end: date, *, extende
         local = timezone.localtime(e.starts_at, tz)
         days[local.date()].append(
             {"kind": "event", "title": e.title, "subtitle": e.get_kind_display(), "time": local.strftime("%H:%M"),
-             "project_id": e.project_id, "people": _people(e.participants.all())}
+             "project_id": e.project_id, "event_id": e.id, "date": local.date(),
+             "participant_ids": [u.id for u in e.participants.all()], "people": _people(e.participants.all())}
         )
     scope_tasks = _scope_tasks(user, projects)
     for p in projects:

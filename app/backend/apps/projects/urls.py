@@ -16,4 +16,6 @@ urlpatterns = [
     path("activities/<int:pk>/", entry_views.ActivityEditView.as_view(), name="activity"),
     path("projects/<int:pk>/key-dates/", entry_views.KeyDateCreateView.as_view(), name="key-date-create"),
     path("key-dates/<int:pk>/", entry_views.KeyDateEditView.as_view(), name="key-date"),
+    path("events/", entry_views.EventCreateView.as_view(), name="event-create"),
+    path("events/<int:pk>/", entry_views.EventEditView.as_view(), name="event"),
 ]

@@ -8,6 +8,7 @@ import { useApi } from "@/lib/hooks";
 import type { CalendarMonth, WeekItem } from "@/lib/types";
 
 import { AppFrame, PageHeader } from "../AppFrame";
+import { MeetingDialog } from "../MeetingDialog";
 import { Avatar, Icon } from "../ui";
 
 const MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
@@ -52,6 +53,12 @@ export function CalendarScreen() {
     setSelected(null);
   };
   const visible = (items: WeekItem[]) => items.filter((i) => !hidden.includes(i.kind));
+  const [meeting, setMeeting] = useState<{ item: WeekItem | null } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const say = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(null), 3500);
+  };
   const day = data ? (data.days.find((d) => d.date === selected) ?? data.days.find((d) => d.is_today) ?? data.days.find((d) => d.in_month)) : undefined;
 
   return (
@@ -88,10 +95,19 @@ export function CalendarScreen() {
                     setYm(null);
                     setSelected(null);
                   }}
-                  className="h-9 rounded-full bg-lime px-3.5 text-[12.5px] font-semibold text-ink"
+                  className="h-9 rounded-full bg-surface px-3.5 text-[12.5px] font-semibold text-ink hover:bg-surface-2"
                 >
                   Aujourd’hui
                 </button>
+                {data?.can_create_events && (
+                  <button
+                    onClick={() => setMeeting({ item: null })}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-lime px-3.5 text-[12.5px] font-semibold text-ink"
+                  >
+                    <span className="text-[15px] leading-none">+</span>
+                    Nouvelle réunion
+                  </button>
+                )}
               </div>
             }
           />
@@ -219,6 +235,17 @@ export function CalendarScreen() {
                               </Link>
                             )}
                           </div>
+                          {it.kind === "event" && data.can_create_events && (
+                            <button
+                              type="button"
+                              onClick={() => setMeeting({ item: it })}
+                              aria-label={`Modifier « ${it.title} »`}
+                              title="Modifier ou annuler"
+                              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                            >
+                              <Icon name="edit" className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {it.people && it.people.length > 0 && (
                             <span className="flex shrink-0 items-start">
                               {it.people.slice(0, 3).map((u, k) => (
@@ -235,6 +262,24 @@ export function CalendarScreen() {
                   </ul>
                 </section>
               )}
+            </div>
+          )}
+          {data && day && (
+            <MeetingDialog
+              data={data}
+              meeting={meeting?.item ?? null}
+              day={day.date}
+              open={!!meeting}
+              say={say}
+              onClose={(saved) => {
+                setMeeting(null);
+                if (saved) refresh();
+              }}
+            />
+          )}
+          {toast && (
+            <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-side px-4 py-2 text-[12.5px] font-medium text-white shadow-lg">
+              {toast}
             </div>
           )}
         </>
