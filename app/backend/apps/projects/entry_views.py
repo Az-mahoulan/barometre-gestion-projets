@@ -7,8 +7,18 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+
 from .access import can_manage_project, visible_projects
-from .models import ActivityLog, Deliverable, Milestone, Project
+from .models import (
+    ActivityLog,
+    Deliverable,
+    Milestone,
+    Project,
+    ProjectActivity,
+    ProjectKeyDate,
+    Task,
+)
 
 
 def _check_dates(project: Project, day, field: str):
@@ -159,4 +169,182 @@ class DeliverableView(APIView):
         x = self._get(request, pk)
         _log(x.project, request.user, f"a supprimé le livrable « {x.name} »")
         x.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ------------------------------------------------------------------ Tâches, activités et dates clés
+
+
+class TaskWriteSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200)
+    due_date = serializers.DateField()
+    priority = serializers.ChoiceField(choices=Task.Priority.choices, required=False)
+    activity = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    assignee = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
+class ActivityWriteSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=160)
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    milestone = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
+class KeyDateWriteSerializer(serializers.Serializer):
+    label = serializers.CharField(max_length=120)
+    date = serializers.DateField()
+
+
+def _resolve_task_links(project: Project, d: dict) -> dict:
+    """Activité du même projet, responsable actif : sinon erreur claire."""
+    out = {}
+    if "activity" in d:
+        act = d["activity"]
+        if act is not None and not ProjectActivity.objects.filter(pk=act, project=project).exists():
+            raise serializers.ValidationError({"activity": "Cette activité n'appartient pas à ce projet."})
+        out["activity_id"] = act
+    if "assignee" in d:
+        who = d["assignee"]
+        if who is not None and not User.objects.filter(pk=who, is_active=True).exists():
+            raise serializers.ValidationError({"assignee": "Personne inconnue ou compte suspendu."})
+        out["assignee_id"] = who
+    return out
+
+
+class TaskCreateView(APIView):
+    @extend_schema(request=TaskWriteSerializer, responses={201: serializers.DictField()})
+    def post(self, request, pk):
+        project = _project_for(request.user, pk)
+        data = TaskWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+        _check_dates(project, d["due_date"], "due_date")
+        t = Task.objects.create(project=project, title=d["title"], due_date=d["due_date"], priority=d.get("priority", Task.Priority.NORMAL),
+                                **_resolve_task_links(project, d))
+        _log(project, request.user, f"a ajouté la tâche « {t.title} »")
+        return Response({"id": t.id}, status=status.HTTP_201_CREATED)
+
+
+class TaskEditView(APIView):
+    def _get(self, request, pk) -> Task:
+        t = get_object_or_404(Task.objects.select_related("project"), pk=pk, project__in=visible_projects(request.user))
+        if not can_manage_project(request.user, t.project):
+            raise PermissionDenied("Seul le responsable du projet (ou un administrateur) peut modifier cette tâche.")
+        return t
+
+    @extend_schema(request=TaskWriteSerializer, responses={200: serializers.DictField()})
+    def patch(self, request, pk):
+        t = self._get(request, pk)
+        data = TaskWriteSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+        if "due_date" in d:
+            _check_dates(t.project, d["due_date"], "due_date")
+        for k in ("title", "due_date", "priority"):
+            if k in d:
+                setattr(t, k, d[k])
+        for k, v in _resolve_task_links(t.project, d).items():
+            setattr(t, k, v)
+        t.save()
+        _log(t.project, request.user, f"a modifié la tâche « {t.title} »")
+        return Response({"id": t.id})
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        t = self._get(request, pk)
+        _log(t.project, request.user, f"a supprimé la tâche « {t.title} »")
+        t.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _check_activity(project: Project, d: dict, current: ProjectActivity | None = None):
+    start = d.get("start_date", current.start_date if current else None)
+    end = d.get("end_date", current.end_date if current else None)
+    _check_dates(project, start, "start_date")
+    _check_dates(project, end, "end_date")
+    if start and end and start > end:
+        raise serializers.ValidationError({"end_date": "La fin doit être après le début."})
+    if d.get("milestone") is not None and not Milestone.objects.filter(pk=d["milestone"], project=project).exists():
+        raise serializers.ValidationError({"milestone": "Ce jalon n'appartient pas à ce projet."})
+
+
+class ActivityCreateView(APIView):
+    @extend_schema(request=ActivityWriteSerializer, responses={201: serializers.DictField()})
+    def post(self, request, pk):
+        project = _project_for(request.user, pk)
+        data = ActivityWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+        _check_activity(project, d)
+        a = ProjectActivity.objects.create(project=project, name=d["name"], start_date=d["start_date"], end_date=d["end_date"],
+                                           milestone_id=d.get("milestone"))
+        _log(project, request.user, f"a ajouté l'activité « {a.name} »")
+        return Response({"id": a.id}, status=status.HTTP_201_CREATED)
+
+
+class ActivityEditView(APIView):
+    def _get(self, request, pk) -> ProjectActivity:
+        a = get_object_or_404(ProjectActivity.objects.select_related("project"), pk=pk, project__in=visible_projects(request.user))
+        if not can_manage_project(request.user, a.project):
+            raise PermissionDenied("Seul le responsable du projet (ou un administrateur) peut modifier ses activités.")
+        return a
+
+    @extend_schema(request=ActivityWriteSerializer, responses={200: serializers.DictField()})
+    def patch(self, request, pk):
+        a = self._get(request, pk)
+        data = ActivityWriteSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+        _check_activity(a.project, d, a)
+        for k in ("name", "start_date", "end_date"):
+            if k in d:
+                setattr(a, k, d[k])
+        if "milestone" in d:
+            a.milestone_id = d["milestone"]
+        a.save()
+        _log(a.project, request.user, f"a modifié l'activité « {a.name} »")
+        return Response({"id": a.id})
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        a = self._get(request, pk)
+        _log(a.project, request.user, f"a supprimé l'activité « {a.name} »")
+        a.delete()  # ses tâches restent, sans activité (SET_NULL)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class KeyDateCreateView(APIView):
+    @extend_schema(request=KeyDateWriteSerializer, responses={201: serializers.DictField()})
+    def post(self, request, pk):
+        project = _project_for(request.user, pk)
+        data = KeyDateWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        k = ProjectKeyDate.objects.create(project=project, **data.validated_data)
+        _log(project, request.user, f"a ajouté la date clé « {k.label} »")
+        return Response({"id": k.id}, status=status.HTTP_201_CREATED)
+
+
+class KeyDateEditView(APIView):
+    def _get(self, request, pk) -> ProjectKeyDate:
+        k = get_object_or_404(ProjectKeyDate.objects.select_related("project"), pk=pk, project__in=visible_projects(request.user))
+        if not can_manage_project(request.user, k.project):
+            raise PermissionDenied("Seul le responsable du projet (ou un administrateur) peut modifier ses dates clés.")
+        return k
+
+    @extend_schema(request=KeyDateWriteSerializer, responses={200: serializers.DictField()})
+    def patch(self, request, pk):
+        k = self._get(request, pk)
+        data = KeyDateWriteSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        for f, v in data.validated_data.items():
+            setattr(k, f, v)
+        k.save()
+        _log(k.project, request.user, f"a modifié la date clé « {k.label} »")
+        return Response({"id": k.id})
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        k = self._get(request, pk)
+        _log(k.project, request.user, f"a supprimé la date clé « {k.label} »")
+        k.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

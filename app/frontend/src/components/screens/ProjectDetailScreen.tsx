@@ -9,7 +9,7 @@ import { useApi } from "@/lib/hooks";
 import type { ProjectDetail, ProjectTask } from "@/lib/types";
 
 import { relative } from "../ActivityCard";
-import { DeliverablesSection, MilestonesSection } from "../ProjectEntry";
+import { ActivitiesSection, DeliverablesSection, KeyDatesSection, MilestonesSection, TaskDialog } from "../ProjectEntry";
 import { AppFrame } from "../AppFrame";
 import { Deadline } from "../Deadline";
 import { Glass, Ring } from "../ProjectsTable";
@@ -80,6 +80,7 @@ function Detail({
   say: (message: string) => void;
 }) {
   const p = data.project;
+  const [taskDialog, setTaskDialog] = useState<{ task: ProjectTask | null } | null>(null);
   const overdue = data.tasks.filter((t) => t.overdue).length;
   const color = HEALTH_BAR[p.health];
   return (
@@ -140,7 +141,24 @@ function Detail({
 
       {/* Tâches par statut */}
       <section className="card" aria-label="Tâches du projet">
-        <CardHeader title="Tâches" aside={`${data.tasks.length} tâche${data.tasks.length > 1 ? "s" : ""} · ${p.tasks_complete} terminée${p.tasks_complete > 1 ? "s" : ""}`} />
+        <CardHeader
+          title="Tâches"
+          aside={
+            <span className="flex items-center gap-3">
+              {`${data.tasks.length} tâche${data.tasks.length > 1 ? "s" : ""} · ${p.tasks_complete} terminée${p.tasks_complete > 1 ? "s" : ""}`}
+              {data.can_manage && (
+                <button
+                  type="button"
+                  onClick={() => setTaskDialog({ task: null })}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1 text-[12px] font-semibold text-ink"
+                >
+                  <span className="text-[14px] leading-none">+</span>
+                  Ajouter une tâche
+                </button>
+              )}
+            </span>
+          }
+        />
         <div className="grid gap-3 overflow-x-auto md:grid-cols-5">
           {data.statuses.map((s) => {
             const tasks = data.tasks.filter((t) => t.status === s.key);
@@ -152,7 +170,15 @@ function Detail({
                   <span className="ml-auto text-[12px] font-bold">{tasks.length}</span>
                 </div>
                 {tasks.map((t) => (
-                  <TaskCard key={t.id} task={t} statuses={data.statuses} canApprove={data.can_manage} busy={busy === t.id} onMove={onMove} />
+                  <TaskCard
+                    key={t.id}
+                    task={t}
+                    statuses={data.statuses}
+                    canApprove={data.can_manage}
+                    busy={busy === t.id}
+                    onMove={onMove}
+                    onEdit={data.can_manage ? () => setTaskDialog({ task: t }) : undefined}
+                  />
                 ))}
                 {tasks.length === 0 && <p className="px-1.5 pb-1 text-[11.5px] text-muted">Aucune tâche</p>}
               </div>
@@ -160,38 +186,24 @@ function Detail({
           })}
         </div>
       </section>
+      <TaskDialog
+        data={data}
+        task={taskDialog?.task ?? null}
+        open={!!taskDialog}
+        say={say}
+        onClose={(saved) => {
+          setTaskDialog(null);
+          if (saved) refresh();
+        }}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_316px]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* Jalons (saisie pour le responsable du projet) */}
           <MilestonesSection data={data} color={color} refresh={refresh} say={say} />
 
-          {/* Activités */}
-          <section className="card" aria-label="Activités">
-            <CardHeader title="Activités" aside={`${data.activities.length} activité${data.activities.length > 1 ? "s" : ""}`} />
-            <ul className="flex flex-col divide-y divide-line">
-              {data.activities.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-                  <div className="min-w-[180px] flex-1">
-                    <b className="block text-[13px] font-semibold">{a.name}</b>
-                    <small className="text-[11.5px] text-muted">
-                      {shortDate(a.start)} → {shortDate(a.end)}
-                      {a.milestone && ` · jalon « ${a.milestone} »`}
-                    </small>
-                  </div>
-                  <span className="w-[150px]">
-                    <span className="block h-1.5 overflow-hidden rounded-full bg-track">
-                      <span className="block h-full rounded-full" style={{ width: `${Math.round(a.progress * 100)}%`, background: color }} />
-                    </span>
-                    <small className="text-[11px] text-muted">
-                      {Math.round(a.progress * 100)} % · {a.tasks_complete}/{a.tasks_total} tâches
-                    </small>
-                  </span>
-                </li>
-              ))}
-              {data.activities.length === 0 && <li className="py-2 text-[12.5px] text-muted">Aucune activité.</li>}
-            </ul>
-          </section>
+          {/* Activités (saisie pour le responsable du projet) */}
+          <ActivitiesSection data={data} color={color} refresh={refresh} say={say} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
@@ -221,21 +233,8 @@ function Detail({
           {/* Livrables (saisie pour le responsable du projet) */}
           <DeliverablesSection data={data} refresh={refresh} say={say} />
 
-          {/* Dates clés */}
-          {data.key_dates.length > 0 && (
-            <section className="card" aria-label="Dates clés">
-              <CardHeader title="Dates clés" />
-              <ul className="flex flex-col gap-2">
-                {data.key_dates.map((k) => (
-                  <li key={k.label + k.date} className="flex items-center gap-2.5 text-[12.5px]">
-                    <Icon name="event" className="h-4 w-4 text-muted" />
-                    <span className="flex-1 font-medium">{k.label}</span>
-                    <small className="text-[11px] text-muted">{shortDate(k.date)}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {/* Dates clés (saisie pour le responsable du projet) */}
+          <KeyDatesSection data={data} refresh={refresh} say={say} />
 
           {/* Journal */}
           <section className="card" aria-label="Journal du projet">
@@ -281,12 +280,14 @@ function TaskCard({
   canApprove,
   busy,
   onMove,
+  onEdit,
 }: {
   task: ProjectTask;
   statuses: ProjectDetail["statuses"];
   canApprove: boolean;
   busy: boolean;
   onMove: (t: ProjectTask, status: string) => void;
+  onEdit?: () => void;
 }) {
   return (
     <article className="rounded-[12px] bg-surface p-2.5 shadow-[0_1px_2px_rgba(28,29,34,0.06)]">
@@ -296,7 +297,12 @@ function TaskCard({
             <Icon name="flag" className="h-3.5 w-3.5" />
           </span>
         )}
-        <b className="text-[12.5px] font-semibold leading-snug">{task.title}</b>
+        <b className="flex-1 text-[12.5px] font-semibold leading-snug">{task.title}</b>
+        {onEdit && (
+          <button type="button" onClick={onEdit} aria-label={`Modifier « ${task.title} »`} title="Modifier la tâche" className="-mr-1 -mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+            <Icon name="edit" className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
       {task.activity && <small className="mt-0.5 block truncate text-[11px] text-muted">{task.activity}</small>}
       <div className="mt-2 flex items-center gap-2">

@@ -222,6 +222,8 @@ export interface ProjectTask {
   priority: "n" | "h";
   assignee: { name: string; initials: string } | null;
   activity: string;
+  activity_id?: number | null;
+  assignee_id?: number | null;
   can_edit: boolean;
 }
 
@@ -240,12 +242,15 @@ export interface ProjectDetail {
     start: string;
     end: string;
     milestone: string;
+    milestone_id: number | null;
     tasks_total: number;
     tasks_complete: number;
     progress: number;
   }[];
   deliverables: { id: number; name: string; due: string; delivered_on: string | null; late: boolean }[];
-  key_dates: { label: string; date: string }[];
+  key_dates: { id: number; label: string; date: string }[];
+  /** Personnes à qui confier une tâche (rempli seulement pour le responsable du projet). */
+  people: { id: number; name: string; initials: string }[];
   team: { name: string; initials: string; job_title: string; is_owner: boolean; open_tasks: number; overdue_tasks: number }[];
   log: { id: number; message: string; actor_name: string; actor_initials: string; created_at: string }[];
   avatars: Record<string, string | null>;

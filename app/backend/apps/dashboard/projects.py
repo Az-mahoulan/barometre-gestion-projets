@@ -61,7 +61,8 @@ def build_project_detail(user, project_id: int) -> dict | None:
         {
             "id": t.id, "title": t.title, "status": t.status, "status_label": t.get_status_display(),
             "due": t.due_date, "overdue": is_overdue(t, today), "priority": t.priority,
-            "assignee": _person(t.assignee), "activity": act_name.get(t.activity_id, ""),
+            "assignee": _person(t.assignee), "assignee_id": t.assignee_id, "activity": act_name.get(t.activity_id, ""),
+            "activity_id": t.activity_id,
             "can_edit": can_update_task_status(user, t),
         }
         for t in sorted(tasks, key=lambda t: (t.due_date, t.id))
@@ -72,6 +73,7 @@ def build_project_detail(user, project_id: int) -> dict | None:
         done = sum(1 for t in ts if t.is_complete)
         activity_rows.append(
             {"id": a.id, "name": a.name, "start": a.start_date, "end": a.end_date, "milestone": ms_name.get(a.milestone_id, ""),
+             "milestone_id": a.milestone_id,
              "tasks_total": len(ts), "tasks_complete": done, "progress": done / len(ts) if ts else 0.0}
         )
     logs = ActivityLog.objects.filter(project=p).select_related("actor")[:10]
@@ -97,8 +99,13 @@ def build_project_detail(user, project_id: int) -> dict | None:
              "late": d.delivered_on is None and d.due_date < today}
             for d in p.deliverables.all()
         ],
-        "key_dates": [{"label": k.label, "date": k.date} for k in p.key_dates.all()],
+        "key_dates": [{"id": k.id, "label": k.label, "date": k.date} for k in p.key_dates.all()],
         "team": team,
+        # Personnes à qui confier une tâche (comptes actifs), pour la saisie par le responsable.
+        "people": [
+            {"id": u.id, "name": u.display_name, "initials": u.initials}
+            for u in User.objects.filter(is_active=True, is_superuser=False).order_by("first_name", "last_name")
+        ] if can_manage_project(user, p) else [],
         "log": [
             {"id": e.id, "message": e.message, "actor_name": e.actor.display_name if e.actor else "",
              "actor_initials": e.actor.initials if e.actor else "", "created_at": e.created_at}

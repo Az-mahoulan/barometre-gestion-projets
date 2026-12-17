@@ -367,3 +367,24 @@ def test_milestone_and_deliverable_entry(boss, other_boss, worker, project, clie
     assert detail["deliverables"][0]["delivered_on"] == "2026-10-14"
     assert c.delete(f"/api/v1/deliverables/{d}/").status_code == 204
     assert c.delete(f"/api/v1/milestones/{b}/").status_code == 204
+
+
+def test_task_activity_and_key_date_entry(boss, worker, stranger, project, client_for):
+    c = client_for(boss)
+    act = c.post(f"/api/v1/projects/{project.id}/activities/", {"name": "Terrain", "start_date": "2026-10-01", "end_date": "2026-10-20"}, format="json")
+    assert act.status_code == 201
+    aid = act.json()["id"]
+    assert c.post(f"/api/v1/projects/{project.id}/activities/", {"name": "X", "start_date": "2026-10-20", "end_date": "2026-10-01"}, format="json").status_code == 400
+    t = c.post(f"/api/v1/projects/{project.id}/tasks/", {"title": "Saisir", "due_date": "2026-10-18", "activity": aid, "assignee": worker.id, "priority": "h"}, format="json")
+    assert t.status_code == 201
+    tid = t.json()["id"]
+    assert c.patch(f"/api/v1/tasks/{tid}/", {"due_date": "2026-10-19", "assignee": stranger.id}, format="json").status_code == 200
+    assert client_for(worker).patch(f"/api/v1/tasks/{tid}/", {"title": "x"}, format="json").status_code in (403, 404)
+    k = c.post(f"/api/v1/projects/{project.id}/key-dates/", {"label": "Revue", "date": "2026-10-25"}, format="json").json()["id"]
+    detail = c.get(f"/api/v1/projects/{project.id}/").json()
+    task = next(x for x in detail["tasks"] if x["id"] == tid)
+    assert task["assignee_id"] == stranger.id and task["activity_id"] == aid and task["priority"] == "h"
+    assert detail["key_dates"][0]["id"] == k and detail["people"]
+    assert c.delete(f"/api/v1/tasks/{tid}/").status_code == 204
+    assert c.delete(f"/api/v1/activities/{aid}/").status_code == 204
+    assert c.delete(f"/api/v1/key-dates/{k}/").status_code == 204
