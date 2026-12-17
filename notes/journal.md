@@ -114,3 +114,4 @@
 - Décision : base gratuite externe **Neon** (Francfort), adresse saisie à la main dans `DATABASE_URL` sur Render.
 - `render.yaml` : bloc `databases` retiré, `DATABASE_URL` en `sync: false` (plus de lien vers la base supprimée).
 - Après remise en route : repasser `SEED_DEMO` à `0`.
+- Remise en route (17/12/2026, ~16 h 30 UTC) : base Neon branchée, données de démo recréées, `SEED_DEMO` remis à `0` (déploiement « live »). Vérifié en ligne : tableau de bord, recherche (200), « Ajouter une tâche », « Nouvelle réunion », menu téléphone, Assistant remplacé par « Synthèse du jour » ; aucune erreur console.
