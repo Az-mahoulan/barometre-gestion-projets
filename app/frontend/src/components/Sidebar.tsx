@@ -50,23 +50,6 @@ export function Sidebar({
       </div>
       <NavLinks me={me} alerts={alerts} />
 
-      <div className="mt-auto rounded-[20px] bg-surface-2 p-4">
-        <div className="flex items-center justify-between">
-          <b className="text-[13px]">Assistant</b>
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-lime text-ink">
-            <Icon name="sparkle" className="h-4 w-4" />
-          </span>
-        </div>
-        <p className="mt-2 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
-          « Qui est disponible demain ? »
-        </p>
-        <p className="mt-1.5 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
-          « Crée une tâche pour Koffi »
-        </p>
-        <p className="mt-2 text-right text-[10.5px] text-muted">
-          Conversation bientôt disponible
-        </p>
-      </div>
     </aside>
   );
 }

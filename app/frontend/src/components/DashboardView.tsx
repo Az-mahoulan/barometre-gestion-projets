@@ -265,7 +265,7 @@ export function DashboardView() {
                 [
                   {
                     id: "assistant",
-                    label: "Synthèse",
+                    label: "Synthèse du jour",
                     node: (
                       <AssistantCard
                         summary={buildSummary(data)}

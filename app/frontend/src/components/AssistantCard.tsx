@@ -50,13 +50,13 @@ export function AssistantCard({
   onRemind: () => void;
 }) {
   return (
-    <section className="relative overflow-hidden rounded-[22px] bg-side p-[22px] text-white" aria-label="Synthèse de l’assistant">
+    <section className="relative overflow-hidden rounded-[22px] bg-side p-[22px] text-white" aria-label="Synthèse du jour">
       <i className="pointer-events-none absolute -right-10 -top-10 h-[150px] w-[150px] rounded-full border-[22px] border-lime/10" />
       <div className="flex items-center gap-2 text-[12px] font-semibold text-[#c9cad0]">
         <span className="text-lime">
           <Icon name="sparkle" className="h-[18px] w-[18px]" />
         </span>
-        Synthèse de l’assistant
+        Synthèse du jour
       </div>
       <p className="relative my-3.5 text-[15px] font-bold leading-[1.4]">{highlight(summary)}</p>
       {canRemind && reminders > 0 && (
@@ -65,17 +65,6 @@ export function AssistantCard({
           Relancer les responsables ({reminders})
         </button>
       )}
-      <div className="mt-4 flex items-center gap-2 rounded-full bg-side-2 py-[7px] pl-4 pr-[7px] text-[12px] text-[#9b9da5]">
-        <input
-          disabled
-          aria-label="Question pour l’assistant"
-          placeholder="Posez une question à l’assistant (bientôt)"
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#9b9da5]"
-        />
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-lime text-ink opacity-60">
-          <Icon name="up" className="h-[18px] w-[18px]" />
-        </span>
-      </div>
     </section>
   );
 }
