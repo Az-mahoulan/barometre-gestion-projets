@@ -108,3 +108,9 @@
 - 17/12/2026 — Cloche de la barre du haut cliquable (vers Notifications) ; compteur d’actions à traiter sur tous les écrans (barre latérale et cloche) ; « Replanifier » (jalon dépassé) actif : ouvre le projet directement sur ses jalons pour changer l’échéance.
 - 17/12/2026 — Petit écran (moins de 1024 px) : bouton menu dans la barre du haut, qui ouvre un panneau avec la navigation (pastille des actions à traiter) ; sur téléphone, barre du haut compacte (profil réduit à la photo, recherche qui se rétrécit).
 - 17/12/2026 — Assistant masqué pour la présentation (décision du 17/12) : encadré de la barre latérale et champ de question retirés ; la carte devient « Synthèse du jour » (calculée à partir des chiffres, sans IA). À rebrancher quand l’assistant conversationnel sera développé.
+
+### 17/12/2026 — Site en ligne coupé : base Render expirée
+- Cause : la base PostgreSQL gratuite « barometre-db » (Render) a été supprimée au bout de 30 jours ; chaque déploiement de barometre-api échouait (`failed to resolve host`).
+- Décision : base gratuite externe **Neon** (Francfort), adresse saisie à la main dans `DATABASE_URL` sur Render.
+- `render.yaml` : bloc `databases` retiré, `DATABASE_URL` en `sync: false` (plus de lien vers la base supprimée).
+- Après remise en route : repasser `SEED_DEMO` à `0`.

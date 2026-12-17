@@ -1,13 +1,8 @@
 # Démonstration GRATUITE sur Render (Blueprint).
-# Limites de l'offre gratuite : les services s'endorment après 15 min d'inactivité (réveil d'environ 1 min) et la base
-# gratuite est supprimée 30 jours après sa création. Ne pas y mettre de données réelles.
-# Pour un usage durable : utiliser render.production.yaml (serveur privé, offres payantes).
-databases:
-  - name: barometre-db
-    plan: free
-    region: frankfurt
-    databaseName: barometre
-    user: barometre
+# Limites de l'offre gratuite : les services s'endorment après 15 min d'inactivité (réveil d'environ 1 min).
+# La base n'est plus une base Render gratuite (supprimée 30 jours après sa création, ce qui a coupé le site
+# le 17/12/2026) : c'est une base PostgreSQL externe (Neon), dont l'adresse est saisie à la main dans Render.
+# Ne pas y mettre de données réelles. Pour un usage durable : render.production.yaml (offres payantes).
 
 services:
   # Serveur Django (public sur l'offre gratuite : un service gratuit ne peut pas recevoir de trafic privé)
@@ -30,10 +25,9 @@ services:
         value: "0"
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      # Adresse de la base Neon (postgresql://…?sslmode=require), saisie dans le tableau de bord Render
       - key: DATABASE_URL
-        fromDatabase:
-          name: barometre-db
-          property: connectionString
+        sync: false
       # À ajuster si Render ajoute un suffixe aux adresses (voir docs/deploiement-render.md)
       - key: DJANGO_ALLOWED_HOSTS
         value: barometre-api.onrender.com
