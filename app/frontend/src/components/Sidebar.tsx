@@ -27,7 +27,6 @@ export function Sidebar({
   alerts?: number;
   subtitle: string;
 }) {
-  const pathname = usePathname();
   const first = me.name.split(" ")[0];
   return (
     <aside className="sticky top-3 hidden print:!hidden h-[calc(100vh-24px)] w-[216px] shrink-0 flex-col overflow-y-auto px-2 py-3 [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
@@ -49,6 +48,33 @@ export function Sidebar({
         Menu
         <Icon name="caretup" className="h-4 w-4" />
       </div>
+      <NavLinks me={me} alerts={alerts} />
+
+      <div className="mt-auto rounded-[20px] bg-surface-2 p-4">
+        <div className="flex items-center justify-between">
+          <b className="text-[13px]">Assistant</b>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-lime text-ink">
+            <Icon name="sparkle" className="h-4 w-4" />
+          </span>
+        </div>
+        <p className="mt-2 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
+          « Qui est disponible demain ? »
+        </p>
+        <p className="mt-1.5 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
+          « Crée une tâche pour Koffi »
+        </p>
+        <p className="mt-2 text-right text-[10.5px] text-muted">
+          Conversation bientôt disponible
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+/** Liens de navigation principale (barre latérale, et panneau du menu sur petit écran). */
+export function NavLinks({ me, alerts = 0, onNavigate }: { me: Me; alerts?: number; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
       <nav
         aria-label="Navigation principale"
         className="mt-2 flex flex-col gap-1"
@@ -60,6 +86,7 @@ export function Sidebar({
             <Link
               key={n.label}
               href={n.href}
+              onClick={onNavigate}
               aria-current={current ? "page" : undefined}
               className={`flex items-center gap-3 rounded-full py-[7px] pl-3 pr-2 text-[13px] transition-colors ${
                 current ? "bg-side font-semibold text-white" : "font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
@@ -81,24 +108,5 @@ export function Sidebar({
           );
         })}
       </nav>
-
-      <div className="mt-auto rounded-[20px] bg-surface-2 p-4">
-        <div className="flex items-center justify-between">
-          <b className="text-[13px]">Assistant</b>
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-lime text-ink">
-            <Icon name="sparkle" className="h-4 w-4" />
-          </span>
-        </div>
-        <p className="mt-2 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
-          « Qui est disponible demain ? »
-        </p>
-        <p className="mt-1.5 rounded-[12px] bg-surface px-3 py-2 text-[11.5px] leading-snug text-ink-2">
-          « Crée une tâche pour Koffi »
-        </p>
-        <p className="mt-2 text-right text-[10.5px] text-muted">
-          Conversation bientôt disponible
-        </p>
-      </div>
-    </aside>
   );
 }

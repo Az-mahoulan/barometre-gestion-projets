@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import AlarmOutlined from "@mui/icons-material/AlarmOutlined";
 import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import DonutLargeOutlined from "@mui/icons-material/DonutLargeOutlined";
+import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import DragIndicatorOutlined from "@mui/icons-material/DragIndicatorOutlined";
 import ViewStreamOutlined from "@mui/icons-material/ViewStreamOutlined";
@@ -102,6 +104,8 @@ const ICONS: Record<string, typeof SvgIcon> = {
   go: NorthEastRounded,
   alarm: AlarmOutlined,
   donut: DonutLargeOutlined,
+  menu: MenuOutlined,
+  close: CloseOutlined,
   edit: EditOutlined,
   trash: DeleteOutlined,
   drag: DragIndicatorOutlined,

@@ -7,6 +7,7 @@ import { apiPost } from "@/lib/api";
 import type { Country, Me, Period } from "@/lib/types";
 
 import { GlobalSearch } from "./GlobalSearch";
+import { MobileNav } from "./MobileNav";
 import { Avatar, Icon } from "./ui";
 
 export function Topbar({
@@ -33,6 +34,7 @@ export function Topbar({
 }) {
   return (
     <header className="flex flex-wrap items-center gap-2.5 px-2 pb-3 pt-1.5 print:hidden">
+      <MobileNav me={me} alerts={alerts} />
       <GlobalSearch />
 
       {onCountry && onPeriod && (
@@ -117,10 +119,10 @@ function ProfileMenu({ me, onMeChange }: { me: Me; onMeChange: (me: Me) => void 
         onClick={() => setOpen(!open)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex items-center gap-2.5 rounded-full border border-line py-1 pl-1 pr-3 hover:bg-surface-2"
+        className="flex items-center gap-2.5 rounded-full border border-line py-1 pl-1 pr-2 hover:bg-surface-2 sm:pr-3"
       >
         <Avatar initials={me.initials} seed={me.name} size="h-9 w-9 text-[11.5px]" />
-        <span className="text-left leading-tight">
+        <span className="hidden text-left leading-tight sm:block">
           <b className="block text-[12.5px] font-bold">{me.name}</b>
           <small className="text-[11px] text-muted">{me.role_label}</small>
         </span>

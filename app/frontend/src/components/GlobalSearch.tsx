@@ -80,7 +80,7 @@ export function GlobalSearch() {
   }
 
   return (
-    <div ref={box} className="relative min-w-[200px] flex-1">
+    <div ref={box} className="relative min-w-0 flex-1 sm:min-w-[200px]">
       <label className="flex h-9 items-center gap-2 rounded-full bg-surface-2 pl-3.5 pr-2 text-[12.5px] text-muted focus-within:ring-2 focus-within:ring-ink/15">
         <Icon name="search" />
         <span className="sr-only">Rechercher</span>
