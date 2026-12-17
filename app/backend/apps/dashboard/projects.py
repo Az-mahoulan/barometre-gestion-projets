@@ -316,3 +316,35 @@ def report_csv(report: dict) -> str:
         }
         writer.writerow([values[key] for _, key in REPORT_COLUMNS])
     return "﻿" + out.getvalue()  # BOM : Excel reconnaît l'UTF-8 (accents)
+
+
+def build_search(user, q: str) -> dict:
+    """Recherche globale (barre du haut) : projets, tâches et personnes, dans le périmètre de la personne."""
+    from django.db.models import Q
+
+    from apps.projects.models import Task
+
+    q = q.strip()
+    if len(q) < 2:
+        return {"q": q, "projects": [], "tasks": [], "people": []}
+    projects = _visible_projects(user, None)
+    found_projects = projects.filter(Q(name__icontains=q) | Q(description__icontains=q)).order_by("name")[:6]
+    tasks = Task.objects.filter(project__in=projects, title__icontains=q).select_related("project", "assignee").order_by("due_date")
+    if user.role == User.Role.MEMBRE:
+        tasks = tasks.filter(assignee=user)
+    people = (
+        User.objects.filter(is_active=True, is_superuser=False)
+        .filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(job_title__icontains=q) | Q(username__icontains=q))
+        .order_by("first_name", "last_name")[:6]
+    )
+    return {
+        "q": q,
+        "projects": [{"id": p.id, "name": p.name, "subtitle": f"{p.country.name} · {p.owner.display_name}"} for p in found_projects],
+        "tasks": [
+            {"id": t.id, "title": t.title, "project_id": t.project_id,
+             "subtitle": f"{t.project.name}" + (f" · {t.assignee.display_name}" if t.assignee else "") + f" · {t.due_date:%d/%m}"}
+            for t in tasks[:8]
+        ],
+        "people": [{"id": u.id, "name": u.display_name, "initials": u.initials, "subtitle": u.job_title} for u in people],
+        "avatars": _avatars(people),
+    }

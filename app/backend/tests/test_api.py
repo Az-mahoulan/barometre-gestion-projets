@@ -402,3 +402,12 @@ def test_meetings_entry(boss, worker, project, client_for):
     assert ev["time"] == "10:30" and ev["participant_ids"] == [worker.id]
     assert c.patch(f"/api/v1/events/{eid}/", {"time": "14:00"}, format="json").status_code == 200
     assert c.delete(f"/api/v1/events/{eid}/").status_code == 204
+
+
+def test_search_respects_scope(boss, worker, stranger, project, make_project, client_for):
+    make_project(boss, name="Projet caché")
+    r = client_for(worker).get("/api/v1/search/?q=projet").json()
+    assert [p["name"] for p in r["projects"]] == ["Projet test"]
+    assert client_for(worker).get("/api/v1/search/?q=worker").json()["tasks"][0]["title"] == "Tâche de worker"
+    assert client_for(stranger).get("/api/v1/search/?q=worker").json()["tasks"] == []
+    assert client_for(boss).get("/api/v1/search/?q=w").json()["projects"] == []

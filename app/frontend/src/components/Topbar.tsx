@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiPost } from "@/lib/api";
 import type { Country, Me, Period } from "@/lib/types";
 
+import { GlobalSearch } from "./GlobalSearch";
 import { Avatar, Icon } from "./ui";
 
 export function Topbar({
@@ -31,14 +32,7 @@ export function Topbar({
 }) {
   return (
     <header className="flex flex-wrap items-center gap-2.5 px-2 pb-3 pt-1.5 print:hidden">
-      <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full bg-surface-2 pl-3.5 pr-1.5 text-[12.5px] text-muted">
-        <Icon name="search" />
-        <span className="sr-only">Rechercher</span>
-        <input className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" placeholder="Rechercher un projet, une tâche… (bientôt)" disabled />
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-surface text-ink-2" aria-hidden="true">
-          <Icon name="tune" className="h-4 w-4" />
-        </span>
-      </label>
+      <GlobalSearch />
 
       {onCountry && onPeriod && (
         <>

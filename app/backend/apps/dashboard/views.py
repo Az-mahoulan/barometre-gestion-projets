@@ -16,6 +16,7 @@ from .projects import (
     build_project_detail,
     build_projects_list,
     build_report,
+    build_search,
     build_team_screen,
     report_csv,
 )
@@ -183,6 +184,14 @@ class ReportView(APIView):
             response["Content-Disposition"] = f'attachment; filename="rapport-projets-{report["as_of"]}.csv"'
             return response
         return Response(report)
+
+
+class SearchView(APIView):
+    """Recherche globale : projets, tâches et personnes (au moins 2 caractères)."""
+
+    @extend_schema(parameters=[OpenApiParameter("q", str)], responses={200: serializers.DictField()})
+    def get(self, request):
+        return Response(build_search(request.user, request.query_params.get("q", "")[:80]))
 
 
 class CountriesView(APIView):

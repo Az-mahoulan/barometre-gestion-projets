@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { shortDate } from "@/lib/format";
 import { useApi, useCountries } from "@/lib/hooks";
@@ -28,6 +28,17 @@ export function TeamsScreen() {
   const [q, setQ] = useState("");
   const { data, error, refresh } = useApi<TeamScreen>(`/teams/${country ? `?country=${country}` : ""}`);
   const countries = useCountries(true);
+
+  // Arrivée depuis la recherche (#personne-12) : on descend jusqu'à la carte et on la met en évidence un instant.
+  useEffect(() => {
+    if (!data || !window.location.hash.startsWith("#personne-")) return;
+    const el = document.getElementById(window.location.hash.slice(1));
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.add("ring-2", "ring-lime");
+    const t = setTimeout(() => el.classList.remove("ring-2", "ring-lime"), 2500);
+    return () => clearTimeout(t);
+  }, [data]);
 
   const all = data?.members ?? [];
   const shown = all.filter((m) => (status === "all" || m.status === status) && `${m.name} ${m.job_title}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -94,7 +105,7 @@ export function TeamsScreen() {
                 const st = STATUS[m.status];
                 const load = Math.min(1, m.open_tasks / FULL_LOAD);
                 return (
-                  <li key={m.id} className="card flex flex-col gap-3">
+                  <li key={m.id} id={`personne-${m.id}`} className="card flex scroll-mt-4 flex-col gap-3">
                     <div className="flex items-center gap-3">
                       <Avatar initials={m.initials} seed={m.name} size="h-12 w-12 text-[13px]" />
                       <div className="min-w-0 flex-1">

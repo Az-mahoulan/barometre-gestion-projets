@@ -11,6 +11,7 @@ urlpatterns = [
     path("my-tasks/", views.MyTasksView.as_view(), name="my-tasks"),
     path("calendar/", views.CalendarView.as_view(), name="calendar"),
     path("teams/", views.TeamsView.as_view(), name="teams"),
+    path("search/", views.SearchView.as_view(), name="search"),
     path("notifications/", views.NotificationsView.as_view(), name="notifications"),
     path("reports/", views.ReportView.as_view(), name="reports"),
     path("notifications/seen/", views.NotificationsSeenView.as_view(), name="notifications-seen"),
