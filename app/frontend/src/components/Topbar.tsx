@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { apiPost } from "@/lib/api";
@@ -59,10 +60,15 @@ export function Topbar({
         </>
       )}
 
-      <span className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2" role="img" aria-label={`${alerts} actions à traiter`}>
+      <Link
+        href="/notifications"
+        className="relative grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2 hover:text-ink"
+        aria-label={alerts ? `Notifications : ${alerts} actions à traiter` : "Notifications"}
+        title="Notifications"
+      >
         <Icon name="bell" className="h-5 w-5" />
         {alerts > 0 && <i className="absolute right-[9px] top-[8px] h-2 w-2 rounded-full border-2 border-surface bg-[#f26b3a]" />}
-      </span>
+      </Link>
       <button onClick={onLogout} className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2 hover:text-ink" aria-label="Se déconnecter" title="Se déconnecter">
         <Icon name="logout" className="h-5 w-5" />
       </button>

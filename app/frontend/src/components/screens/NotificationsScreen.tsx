@@ -114,8 +114,8 @@ export function NotificationsScreen() {
                                 </button>
                               )}
                               {it.project_id && it.kind === "milestone_overdue" && (
-                                <Link href={`/projets/${it.project_id}`} className="btn btn-sm shrink-0">
-                                  Voir le projet
+                                <Link href={`/projets/${it.project_id}#jalons`} className="btn btn-sm shrink-0">
+                                  Replanifier
                                 </Link>
                               )}
                             </li>

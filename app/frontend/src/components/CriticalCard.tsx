@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import type { CriticalItem } from "@/lib/types";
@@ -118,15 +119,17 @@ export function CriticalCard({
                   <span className={`chip shrink-0 ${TONES[sev.tone]}`}>{due}</span>
                 </div>
                 <small className="block truncate text-[11.5px] text-muted">{context}</small>
-                {item.action && (
-                  <button
-                    className="btn btn-sm mt-2"
-                    disabled={busy === key || item.action === "reschedule"}
-                    title={item.action === "reschedule" ? "La replanification arrive à l’étape suivante" : undefined}
-                    onClick={() => onAction(item)}
-                  >
-                    {ACTION_LABEL[item.action]}
-                  </button>
+                {item.action === "reschedule" && item.project_id ? (
+                  // Replanifier un jalon dépassé : ouvre les jalons du projet, où l'on change son échéance.
+                  <Link href={`/projets/${item.project_id}#jalons`} className="btn btn-sm mt-2 inline-flex">
+                    {ACTION_LABEL.reschedule}
+                  </Link>
+                ) : (
+                  item.action && (
+                    <button className="btn btn-sm mt-2" disabled={busy === key} onClick={() => onAction(item)}>
+                      {ACTION_LABEL[item.action]}
+                    </button>
+                  )
                 )}
               </div>
             </li>

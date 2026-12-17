@@ -5,8 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { apiPost } from "@/lib/api";
 import { longDate } from "@/lib/format";
-import { useMe } from "@/lib/hooks";
-import type { Me } from "@/lib/types";
+import { useApi, useMe } from "@/lib/hooks";
+import type { Me, Notifications } from "@/lib/types";
 
 import { AvatarsProvider } from "./Avatar";
 import { Sidebar } from "./Sidebar";
@@ -29,6 +29,9 @@ export function AppFrame({
   const { me: loadedMe, error, waking } = useMe();
   const [meUpdate, setMeUpdate] = useState<Me | null>(null);
   const me = meUpdate ?? loadedMe;
+  // Nombre d'actions à traiter : pastille de la cloche et du menu « Notifications », sur chaque écran.
+  const { data: notes } = useApi<Notifications>(me ? "/notifications/" : null);
+  const alerts = notes?.to_handle.total ?? 0;
 
   useEffect(() => {
     if (error?.status === 401 || error?.status === 403) router.replace("/login");
@@ -71,9 +74,9 @@ export function AppFrame({
     <AvatarsProvider value={{ ...avatars, [me.name]: me.avatar }}>
       <div className="min-h-screen bg-surface">
         <div className="flex min-h-screen bg-surface p-2">
-          <Sidebar me={me} subtitle={asOf ? longDate(asOf).replace(/^./, (c) => c.toUpperCase()) : me.role_label} />
+          <Sidebar me={me} alerts={alerts} subtitle={asOf ? longDate(asOf).replace(/^./, (c) => c.toUpperCase()) : me.role_label} />
           <main className="flex min-w-0 flex-1 flex-col">
-            <Topbar me={me} onLogout={logout} onMeChange={setMeUpdate} />
+            <Topbar me={me} alerts={alerts} onLogout={logout} onMeChange={setMeUpdate} />
             <div className="flex-1 rounded-[22px] bg-bg p-3 sm:p-4">{children(me)}</div>
           </main>
         </div>

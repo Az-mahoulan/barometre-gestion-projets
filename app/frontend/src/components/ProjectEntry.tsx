@@ -121,6 +121,10 @@ function MilestoneForm({
 /** Jalons du projet ; le responsable (ou un administrateur) peut en ajouter, modifier, marquer atteints, supprimer. */
 export function MilestonesSection({ data, color, refresh, say }: { data: ProjectDetail; color: string; refresh: () => void; say: Say }) {
   const p = data.project;
+  // Arrivée par « Replanifier » (#jalons) : on descend jusqu'aux jalons une fois le projet affiché.
+  useEffect(() => {
+    if (window.location.hash === "#jalons") document.getElementById("jalons")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, []);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<Milestone | null>(null);
@@ -153,7 +157,7 @@ export function MilestonesSection({ data, color, refresh, say }: { data: Project
   }
 
   return (
-    <section className="card" aria-label="Jalons">
+    <section id="jalons" className="card scroll-mt-4" aria-label="Jalons">
       <CardHeader
         title="Jalons"
         aside={
